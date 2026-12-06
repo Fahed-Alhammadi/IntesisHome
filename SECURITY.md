@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Only the latest release of the IntesisHome integration receives security fixes. Please update to the newest version (via HACS or the [releases page](https://github.com/Fahed-Alhammadi/IntesisHome/releases)) before reporting an issue.
+Only the latest release of the IntesisHome integration receives security fixes. Please update to the newest version (via the Home Assistant Marketplace, HACS or the [releases page](https://github.com/Fahed-Alhammadi/IntesisHome/releases)) before reporting an issue.
 
 | Version | Supported          |
 | ------- | ------------------ |

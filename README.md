@@ -4,8 +4,8 @@
 
 **Control IntesisHome air conditioners from Home Assistant.**
 
-[![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
-[![Version](https://img.shields.io/badge/version-2.0.5-blue.svg?style=for-the-badge)](https://github.com/Fahed-Alhammadi/IntesisHome/releases)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration)
+[![Version](https://img.shields.io/badge/version-2.0.6-blue.svg?style=for-the-badge)](https://github.com/Fahed-Alhammadi/IntesisHome/releases)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5.svg?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
@@ -110,9 +110,22 @@ Mode-based icons:
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### HACS (recommended)
+> **Note:** this integration uses the `intesishome` domain, the same as the IntesisHome integration built into Home Assistant, so it replaces the built-in one. Home Assistant asks you to confirm this when you install it.
+
+### Home Assistant Marketplace (recommended)
+
+On Home Assistant 2026.11 or newer, the Marketplace is built in (it replaces HACS).
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration)
+
+1. Click the badge above, or open **Settings → Marketplace** and add `https://github.com/Fahed-Alhammadi/IntesisHome` as a custom repository with the type **Integration**.
+2. Click **Install** and confirm that it replaces the built-in integration.
+3. Restart Home Assistant if it asks you to.
+
+### HACS (Home Assistant 2026.10 or older)
 
 1. Open **HACS** in Home Assistant.
 2. Open the three-dot menu → **Custom repositories**.
@@ -127,6 +140,7 @@ Mode-based icons:
 3. Restart Home Assistant.
 
 ---
+<!-- ha-marketplace:exclude-end -->
 
 ## Setup
 
@@ -188,7 +202,7 @@ Reproduce the issue, then download the logs from **Settings → System → Logs*
 ## Removal
 
 1. Go to **Settings → Devices & Services → IntesisHome**, open the menu and choose **Delete**.
-2. If you installed it with HACS, remove it in HACS as well. If you installed it manually, delete `config/custom_components/intesishome/`.
+2. If you installed it from the Marketplace (or HACS), remove it there as well. If you installed it manually, delete `config/custom_components/intesishome/`.
 3. Restart Home Assistant.
 
 ---
@@ -200,12 +214,11 @@ custom_components/intesishome/
 ├── __init__.py            # Setup/teardown, command handling, health check
 ├── entity.py              # Shared base class for sensors, binary sensors and buttons
 ├── climate.py             # Climate entity (modes, fan, swing, presets, icons)
-├── sensor.py              # Temperature, power, Wi-Fi, error code and filter sensors
+├── sensor.py              # Temperature, Wi-Fi, error code and filter sensors
 ├── binary_sensor.py       # Problem, filter and connectivity binary sensors
 ├── button.py              # Reset filter button
 ├── config_flow.py         # UI setup and re-authentication
 ├── manifest.json          # Integration metadata (version, requirements)
-├── strings.json           # UI strings
 └── translations/
     └── en.json            # English translations
 ```
@@ -220,7 +233,7 @@ Bug reports and pull requests are welcome.
 - **Security vulnerabilities**: do not open a public issue. See [SECURITY.md](SECURITY.md) for how to report them privately.
 - **Pull requests**:
   1. Fork the repository and create a branch.
-  2. Keep `strings.json` and `translations/en.json` in sync.
+  2. Put UI strings in `translations/en.json`, written out in full.
   3. Check syntax with `python3 -m py_compile custom_components/intesishome/*.py` (Python 3.12+).
   4. Test the change in a real Home Assistant instance. The project has no automated test suite yet.
   5. When releasing, bump the version in `manifest.json` and in the README badge together.

@@ -1,13 +1,15 @@
 {
   "domain": "intesishome",
   "name": "IntesisHome",
+  "categories": ["climate.heat_pumps_air_conditioning"],
   "codeowners": ["@Fahed-Alhammadi"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "documentation": "https://github.com/Fahed-Alhammadi/IntesisHome",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Fahed-Alhammadi/IntesisHome/issues",
   "loggers": ["pyintesishome"],
   "requirements": ["pyintesishome==2.5.0"],
-  "version": "2.0.5"
+  "version": "2.0.6"
 }
