@@ -90,7 +90,7 @@ MAP_STATE_ICONS = {
 
 
 # Unknown values already logged. Capabilities are re-read on every update
-# (~120s), so without this one unmapped mode or swing position would log
+# (~60s), so without this one unmapped mode or swing position would log
 # the same warning hundreds of times a day.
 _REPORTED_UNKNOWN: set[tuple[str, str]] = set()
 
@@ -350,7 +350,7 @@ class IntesisAC(ClimateEntity):
             return
 
         # Always power on first, even if the cached state says it's already
-        # on. The cache is only as fresh as the last poll (~120s), so an AC
+        # on. The cache is only as fresh as the last poll (~60s), so an AC
         # switched off with its remote or the Intesis app can still look
         # "on" here; skipping the power-on then left it off while HA showed
         # the new mode. Re-sending power on to a running unit is harmless.

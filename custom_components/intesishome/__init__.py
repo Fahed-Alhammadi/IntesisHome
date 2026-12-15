@@ -30,6 +30,12 @@ HEALTH_CHECK_INTERVAL = timedelta(minutes=1)
 # at each health check — ride out a long stall instead of failing fast.
 CONNECT_TIMEOUT = 30
 
+# Seconds between cloud state polls: how long a change made with the remote
+# or the IntesisHome app can take to reach Home Assistant. pyintesishome
+# defaults to 120 and refuses anything below 60 (no published rate limit;
+# the official app polls at about this rate).
+POLL_INTERVAL = 60
+
 # Pause before resending a SET the web portal failed (see
 # _IntesisHome._portal_set_value_with_retry).
 PORTAL_RETRY_DELAY = 2
@@ -110,7 +116,7 @@ class _IntesisHome(IntesisHome):
         pyintesishome only updates its cached device state from polls and
         socket pushes. A SET sent through the web portal gets neither, so
         after a successful "power off" the cache kept saying "on" until the
-        next poll (up to ~120s). Anything reading it in that window —
+        next poll (up to ~60s). Anything reading it in that window —
         the climate entity's next refresh, set_hvac_mode's "is it already
         on?" check, toggle — acted on the old value: e.g. turning the AC
         off and then picking Cool skipped the power-on command, leaving
@@ -162,6 +168,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IntesisConfigEntry) -> b
         hass.loop,
         websession=async_get_clientsession(hass),
         device_type=device_type,
+        poll_interval=POLL_INTERVAL,
     )
     # Serialises every command on this account (via async_send_command), so
     # commands reach the portal in the order they were issued, retry

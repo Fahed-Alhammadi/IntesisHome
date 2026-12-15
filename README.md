@@ -5,7 +5,7 @@
 **Control IntesisHome air conditioners from Home Assistant.**
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration)
-[![Version](https://img.shields.io/badge/version-2.0.6-blue.svg?style=for-the-badge)](https://github.com/Fahed-Alhammadi/IntesisHome/releases)
+[![Version](https://img.shields.io/badge/version-2.0.7-blue.svg?style=for-the-badge)](https://github.com/Fahed-Alhammadi/IntesisHome/releases)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5.svg?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
@@ -156,17 +156,17 @@ If your password changes, Home Assistant shows a re-authentication prompt once t
 
 ## How it works
 
-- **Updates**: the integration fetches device state from the cloud about every **2 minutes**. Entities update as soon as new data arrives, and Home Assistant never polls them itself.
-- **Commands**: changes made in Home Assistant show up right away. Changes made with the remote control or the vendor app show up on the next update, within about 2 minutes.
+- **Updates**: the integration fetches device state from the cloud about every **minute**. Entities update as soon as new data arrives, and Home Assistant never polls them itself.
+- **Commands**: changes made in Home Assistant show up right away. Changes made with the remote control or the vendor app show up on the next update, within about a minute.
 - **Commands go through the web portal**: commands are sent through the IntesisHome web portal. This avoids the command socket, which stopped acknowledging commands in September 2026. If the portal fails a command, it is retried once after 2 seconds.
-- **Health check**: every minute the integration marks entities unavailable if the cloud has had no fresh data for about 5 minutes (and available again when it does), restarts background updates if they ever stop, and starts the re-authentication flow if the cloud has rejected your credentials.
+- **Health check**: every minute the integration marks entities unavailable if the cloud has had no fresh data for about 3 minutes (and available again when it does), restarts background updates if they ever stop, and starts the re-authentication flow if the cloud has rejected your credentials.
 
 ---
 
 ## Known limitations
 
 - **Cloud only**: no local control. If the vendor's cloud is down, the units can't be controlled from Home Assistant.
-- **Up to ~2 minutes delay** before changes made outside Home Assistant appear.
+- **Up to ~1 minute delay** before changes made outside Home Assistant appear.
 - **Minimum setpoint**: the lowest target temperature offered is **18 °C**, or the unit's own minimum if that is lower.
 - **Capabilities reported late**: if a unit starts reporting a sensor value after setup, reload the integration to create that entity.
 
@@ -180,8 +180,8 @@ If your password changes, Home Assistant shows a re-authentication prompt once t
 | `no_devices` during setup | Link the unit to your account in the vendor app first. |
 | Entities are unavailable | The cloud may be unreachable. The integration keeps retrying; check the **Connectivity** binary sensor and the logs. |
 | A command fails with an error | The cloud didn't accept the command. Try again; if it keeps failing, enable debug logging (below) and open an issue. |
-| `Poll of IntesisHome failed: Connection timeout` in the logs | The cloud didn't answer one update in time. The next update is tried about 2 minutes later, so a few of these a day can be ignored. |
-| State changed with the remote isn't shown yet | Wait up to ~2 minutes for the next cloud update. |
+| `Poll of IntesisHome failed: Connection timeout` in the logs | The cloud didn't answer one update in time. The next update is tried about a minute later, so a few of these a day can be ignored. |
+| State changed with the remote isn't shown yet | Wait up to ~1 minute for the next cloud update. |
 
 ### Debug logging
 
