@@ -1,15 +1,17 @@
 # Security Policy
 
-## Supported Versions
+This integration holds your IntesisHome account password and controls the air conditioning in your home, so a security bug here can expose your account or let someone else run your AC.
+
+## Supported versions
 
 Only the latest release of the IntesisHome integration receives security fixes. Please update to the newest version (via the Home Assistant Marketplace, HACS or the [releases page](https://github.com/Fahed-Alhammadi/IntesisHome/releases)) before reporting an issue.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 2.0.x   | :white_check_mark: |
-| < 2.0   | :x:                |
+| Version        | Supported          |
+| -------------- | ------------------ |
+| 2.0.7 (latest) | :white_check_mark: |
+| < 2.0.7        | :x:                |
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
 **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
@@ -26,7 +28,7 @@ Please include as much of the following as you can:
 - Steps to reproduce, or a proof of concept
 - Any relevant logs, **with usernames, passwords, tokens, device IDs and IP addresses removed**
 
-### What to expect
+## What happens next
 
 - **Acknowledgement** within 7 days of your report.
 - **Assessment** and a decision on whether the issue is accepted within 14 days.
@@ -49,7 +51,7 @@ This is a community project maintained in spare time, so timelines are best effo
 - Vulnerabilities in [Home Assistant](https://www.home-assistant.io/security/) itself.
 - Issues that require an attacker to already have administrator access to your Home Assistant instance.
 
-## Keeping Your Setup Secure
+## Running IntesisHome safely
 
 - Your cloud username and password are stored in Home Assistant's config entry storage. Protect your Home Assistant instance and its backups accordingly.
 - Use a unique password for your IntesisHome account.

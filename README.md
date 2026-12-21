@@ -5,11 +5,11 @@
 **Control IntesisHome air conditioners from Home Assistant.**
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration)
-[![Version](https://img.shields.io/badge/version-2.0.7-blue.svg?style=for-the-badge)](https://github.com/Fahed-Alhammadi/IntesisHome/releases)
+[![Version](https://img.shields.io/badge/version-2.0.7-blue.svg?style=for-the-badge)](CHANGELOG.md)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5.svg?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-[Installation](#installation) · [Setup](#setup) · [Entities](#entities) · [Troubleshooting](#troubleshooting) · [Report a bug](https://github.com/Fahed-Alhammadi/IntesisHome/issues)
+[Install](#installation) · [Features](#features) · [What's new](CHANGELOG.md) · [Security](SECURITY.md) · [Support](#support)
 
 </div>
 
@@ -18,6 +18,14 @@
 A Home Assistant custom integration for air conditioners connected through the **IntesisHome** cloud service.
 
 Set it up from the UI, control each AC unit as a climate entity, and get sensors, binary sensors and a filter-reset button for whatever your unit reports. Built on [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome).
+
+## Why IntesisHome for Home Assistant
+
+- **Commands that arrive.** Commands go through the IntesisHome web portal, which kept working when the cloud's command socket stopped acknowledging them in September 2026.
+- **Recovers by itself.** Cloud timeouts and outages are retried in the background, and entities show unavailable while the cloud is down.
+- **Up to date within a minute.** Changes made with the remote or the vendor app show in Home Assistant within about a minute.
+- **Only what your unit can do.** Modes, fan speeds, swing positions and presets come from the unit itself.
+- **No YAML.** Setup and password changes happen in the UI.
 
 ---
 
@@ -29,10 +37,14 @@ Set it up from the UI, control each AC unit as a climate entity, and get sensors
 - [Installation](#installation)
 - [Setup](#setup)
 - [How it works](#how-it-works)
+- [Updating](#updating)
 - [Known limitations](#known-limitations)
 - [Troubleshooting](#troubleshooting)
 - [Removal](#removal)
+- [Tech stack](#tech-stack)
 - [Project structure](#project-structure)
+- [Security](#security)
+- [Support](#support)
 - [Contributing](#contributing)
 - [Credits](#credits)
 - [License](#license)
@@ -81,10 +93,10 @@ Mode-based icons:
 
 | Entity | Unit | Category | Enabled by default |
 |---|---|---|---|
-| Outdoor temperature | °C | — | ✅ |
+| Outdoor temperature | °C | None | ✅ |
 | Wi-Fi signal strength | dBm | Diagnostic | ✅ |
 | Filter due | h | Diagnostic | ✅ |
-| Error code | — | Diagnostic | ❌ |
+| Error code | None | Diagnostic | ❌ |
 
 ### Binary sensors
 
@@ -163,6 +175,15 @@ If your password changes, Home Assistant shows a re-authentication prompt once t
 
 ---
 
+## Updating
+
+- **Marketplace or HACS**: Home Assistant shows an update when a new release is out. Install it and restart Home Assistant.
+- **Manual**: replace `config/custom_components/intesishome/` with the folder from the new release and restart.
+
+Read [CHANGELOG.md](CHANGELOG.md) first: a release that needs you to do something has a **Before you update** note. Your setup and entities are kept.
+
+---
+
 ## Known limitations
 
 - **Cloud only**: no local control. If the vendor's cloud is down, the units can't be controlled from Home Assistant.
@@ -207,6 +228,14 @@ Reproduce the issue, then download the logs from **Settings → System → Logs*
 
 ---
 
+## Tech stack
+
+- Python 3.12+, running inside Home Assistant 2024.12 or newer
+- [`pyintesishome`](https://pypi.org/project/pyintesishome/) 2.5.0 for the IntesisHome cloud API
+- Home Assistant's config flow, entity and device registry APIs
+
+---
+
 ## Project structure
 
 ```
@@ -225,18 +254,30 @@ custom_components/intesishome/
 
 ---
 
+## Security
+
+Please report security problems privately, not in a public issue. [SECURITY.md](SECURITY.md) explains how, and what is in scope.
+
+---
+
+## Support
+
+- **Questions and bugs**: open an [issue](https://github.com/Fahed-Alhammadi/IntesisHome/issues) with your Home Assistant version, the integration version and debug logs (see [Debug logging](#debug-logging)).
+- **What changed**: see [CHANGELOG.md](CHANGELOG.md).
+
+This is a personal project maintained in spare time, so answers are best effort.
+
+---
+
 ## Contributing
 
-Bug reports and pull requests are welcome.
+Pull requests are welcome:
 
-- **Bugs and feature requests**: open an [issue](https://github.com/Fahed-Alhammadi/IntesisHome/issues). Include your Home Assistant version, the integration version and debug logs.
-- **Security vulnerabilities**: do not open a public issue. See [SECURITY.md](SECURITY.md) for how to report them privately.
-- **Pull requests**:
-  1. Fork the repository and create a branch.
-  2. Put UI strings in `translations/en.json`, written out in full.
-  3. Check syntax with `python3 -m py_compile custom_components/intesishome/*.py` (Python 3.12+).
-  4. Test the change in a real Home Assistant instance. The project has no automated test suite yet.
-  5. When releasing, bump the version in `manifest.json` and in the README badge together.
+1. Fork the repository and create a branch.
+2. Put UI strings in `translations/en.json`, written out in full.
+3. Check syntax with `python3 -m py_compile custom_components/intesishome/*.py` (Python 3.12+).
+4. Test the change in a real Home Assistant instance. The project has no automated test suite yet.
+5. When releasing, bump the version in `manifest.json` and in the README badge together, and add an entry to [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -252,5 +293,7 @@ This project is not affiliated with or endorsed by Intesis or HMS Networks.
 ## License
 
 Released under the MIT License. See [LICENSE](LICENSE) for details.
+
+This repository bundles no third-party code. Home Assistant installs [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome) separately, under its own license.
 
 © 2026 Fahed Alhammadi. All rights reserved.
