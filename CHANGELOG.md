@@ -5,6 +5,8 @@ All notable changes to the IntesisHome integration. Newest first.
 ## Unreleased
 
 - Docs: added this changelog, brought the README and `SECURITY.md` in line with the project's standard layout.
+- Docs: new README with a header picture and a short quick start. The details moved to guides in `docs/` (installing, all features, how it works, troubleshooting).
+- Added `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue forms and a pull request template.
 
 ## 2.0.7 (2026-12-15)
 
