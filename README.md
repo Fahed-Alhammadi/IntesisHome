@@ -101,9 +101,8 @@ The [installation guide](docs/guides/install.md) also covers HACS, a manual inst
 
 ```mermaid
 flowchart LR
-    ac["AC unit<br>with IntesisHome<br>Wi-Fi adapter"] <--> cloud["IntesisHome cloud"]
-    cloud -- "state, every 60 s" --> int["<b>This integration</b><br>in Home Assistant"]
-    int -- "commands, through<br>the web portal" --> cloud
+    ac["AC unit with<br>Wi-Fi adapter"] <--> cloud["IntesisHome<br>cloud"]
+    cloud <--> int["<b>This integration</b><br>state every 60 s,<br>commands via the portal"]
     int --> ha(["Climate, sensors<br>and a button"])
 ```
 
