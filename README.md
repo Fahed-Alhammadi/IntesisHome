@@ -1,299 +1,165 @@
-<div align="center">
+<h1 align="center">
+  <a href="https://github.com/Fahed-Alhammadi/IntesisHome"><img src="docs/assets/header.png" alt="IntesisHome for Home Assistant: cool, watch, recover. An AC unit and Home Assistant connected through the IntesisHome cloud." width="100%"></a>
+</h1>
 
-# IntesisHome for Home Assistant
+<p align="center">
+  <b>Your IntesisHome air conditioner, in Home Assistant.</b><br>
+  A custom integration for AC units on the IntesisHome cloud service, set up in the UI.
+</p>
 
-**Control IntesisHome air conditioners from Home Assistant.**
+<p align="center">
+  <a href="https://github.com/Fahed-Alhammadi/IntesisHome/releases/latest"><img src="https://img.shields.io/github/v/release/Fahed-Alhammadi/IntesisHome?label=release&color=41bdf5" alt="Latest release"></a>
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration"><img src="https://img.shields.io/badge/Marketplace-custom-41bdf5" alt="Install from the Home Assistant Marketplace"></a>
+  <a href="https://www.home-assistant.io"><img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41bdf5?logo=homeassistant&logoColor=white" alt="Home Assistant 2024.12 or newer"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0e2236" alt="MIT License"></a>
+</p>
 
-[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration)
-[![Version](https://img.shields.io/badge/version-2.0.7-blue.svg?style=for-the-badge)](CHANGELOG.md)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41BDF5.svg?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-
-[Install](#installation) · [Features](#features) · [What's new](CHANGELOG.md) · [Security](SECURITY.md) · [Support](#support)
-
-</div>
-
----
-
-A Home Assistant custom integration for air conditioners connected through the **IntesisHome** cloud service.
-
-Set it up from the UI, control each AC unit as a climate entity, and get sensors, binary sensors and a filter-reset button for whatever your unit reports. Built on [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome).
-
-## Why IntesisHome for Home Assistant
-
-- **Commands that arrive.** Commands go through the IntesisHome web portal, which kept working when the cloud's command socket stopped acknowledging them in September 2026.
-- **Recovers by itself.** Cloud timeouts and outages are retried in the background, and entities show unavailable while the cloud is down.
-- **Up to date within a minute.** Changes made with the remote or the vendor app show in Home Assistant within about a minute.
-- **Only what your unit can do.** Modes, fan speeds, swing positions and presets come from the unit itself.
-- **No YAML.** Setup and password changes happen in the UI.
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="CHANGELOG.md">What's new</a> ·
+  <a href="SUPPORT.md">Get help</a>
+</p>
 
 ---
+
+Your air conditioner has an IntesisHome Wi-Fi adapter, and you want it in Home Assistant next to everything else: in
+automations, on your dashboard, by voice. This integration signs in to the IntesisHome cloud with your account, gives each AC
+unit a climate entity and the sensors it reports, and keeps working through cloud hiccups without you having to step in.
 
 ## Contents
 
+- [Why this integration](#why-this-integration)
+- [Quick start](#quick-start)
 - [Features](#features)
-- [Entities](#entities)
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Setup](#setup)
 - [How it works](#how-it-works)
 - [Updating](#updating)
-- [Known limitations](#known-limitations)
-- [Troubleshooting](#troubleshooting)
-- [Removal](#removal)
-- [Tech stack](#tech-stack)
-- [Project structure](#project-structure)
-- [Security](#security)
-- [Support](#support)
-- [Contributing](#contributing)
-- [Credits](#credits)
-- [License](#license)
+- [Documentation](#documentation)
+- [Development](#development)
+- [Security](#security), [support](#support), [contributing](#contributing) and [license](#license)
 
----
+## Why this integration
+
+- **Commands that arrive.** Commands go through the IntesisHome web portal, which kept working when the cloud's command socket
+  stopped acknowledging commands in September 2026.
+- **Recovers by itself.** Timeouts and outages are retried in the background, entities show unavailable while the cloud is
+  down, and a rejected password brings up a prompt instead of a broken setup.
+- **Up to date within a minute.** Changes made with the remote or the IntesisHome app show in Home Assistant within about a
+  minute. Changes made in Home Assistant show at once.
+- **Only what your unit can do.** Modes, fan speeds, swing positions and presets come from the unit itself.
+- **No YAML.** Setup and password changes happen in the UI.
+
+## Quick start
+
+You need Home Assistant 2024.12 or newer and an IntesisHome account with your AC unit linked to it.
+
+<!-- ha-marketplace:exclude-start -->
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration)
+
+1. Click the badge, or open **Settings → Marketplace** (HACS on Home Assistant 2026.10 and older) and add
+   `https://github.com/Fahed-Alhammadi/IntesisHome` as a custom repository of the type **Integration**.
+2. Click **Install**, confirm that it replaces the built-in IntesisHome integration, and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+Then go to **Settings → Devices & Services → Add Integration**, search for **IntesisHome** and sign in with your IntesisHome
+username and password.
+
+Each AC unit appears as its own device. Turn it to Cool from the climate card to see it work.
+
+> [!IMPORTANT]
+> This integration uses the `intesishome` domain, so it replaces the IntesisHome integration built into Home Assistant. Remove
+> it again to go back to the built-in one.
+
+The [installation guide](docs/guides/install.md) also covers HACS, a manual install and removing the integration.
 
 ## Features
 
-- **UI setup**: sign in with your IntesisHome account. No YAML needed.
-- **Full climate control**: HVAC mode, target temperature, fan speed, vertical and horizontal swing (vane positions) and presets.
-- **Only what your unit supports**: HVAC modes, fan speeds, swing positions and presets are read from the device and kept up to date, so HA never offers options your AC can't do.
-- **Icons that follow the mode**: the climate entity's icon changes with the active HVAC mode.
-- **Diagnostics**: outdoor temperature, Wi-Fi signal, error code, filter status and a connectivity sensor.
-- **One device per AC unit**: all entities for a unit are grouped under one device in the device registry, so you can assign it to an area.
-- **Recovers on its own**: connection errors are retried in the background. If your password is rejected, Home Assistant asks you to re-enter it, and you don't need to remove the integration.
-- **Reliable commands**: every command is checked against the cloud's reply. If the cloud rejects it, you get an error in HA rather than a silent failure.
+### Control the AC
 
----
+- HVAC mode (off, heat, cool, dry, fan only, auto) and target temperature
+- Fan speed, and vertical and horizontal swing by vane position
+- Presets: Eco, Comfort and Boost, where the unit has them
+- An icon that follows the mode, and a clear error when the cloud does not accept a command
 
-## Entities
+### Keep an eye on it
 
-Each AC unit creates the entities below. Entities other than the climate entity are only created if the unit reports that value.
+- Outdoor temperature and Wi-Fi signal strength
+- Filter: a "needs cleaning" sensor, the hours left, and a button to reset the reminder
+- Problem sensor for unit alarms, and the error code (off by default)
+- Connectivity sensor that shows whether the cloud has fresh data
 
-### Climate
+### Leave it running
 
-| Feature | Values |
-|---|---|
-| HVAC modes | Off, Heat, Cool, Dry, Fan only, Auto *(device-dependent)* |
-| Fan modes | Quiet, Low, Medium, High, Auto *(device-dependent)* |
-| Swing | Vertical and horizontal vane positions *(where supported)* |
-| Presets | Eco, Comfort, Boost (Powerful) *(where supported)* |
-| Extra attributes | `rssi` (Wi-Fi signal), `run_hours` |
+- Polls the cloud every 60 seconds; Home Assistant never polls the entities
+- Retries outages by itself and marks entities unavailable after about 3 minutes without data
+- Asks for the new password when the cloud rejects the old one
+- One device per AC unit, ready to put in an area
 
-Mode-based icons:
-
-| Mode | Icon |
-|---|---|
-| Cool | `mdi:snowflake` |
-| Heat | `mdi:white-balance-sunny` |
-| Dry | `mdi:water-off` |
-| Fan only | `mdi:fan` |
-| Auto | `mdi:cached` |
-| Off | default thermostat icon |
-
-### Sensors
-
-| Entity | Unit | Category | Enabled by default |
-|---|---|---|---|
-| Outdoor temperature | °C | None | ✅ |
-| Wi-Fi signal strength | dBm | Diagnostic | ✅ |
-| Filter due | h | Diagnostic | ✅ |
-| Error code | None | Diagnostic | ❌ |
-
-### Binary sensors
-
-| Entity | Meaning | Category |
-|---|---|---|
-| Problem | The unit is reporting an alarm | Diagnostic |
-| Filter | The filter needs cleaning | Diagnostic |
-| Connectivity | The cloud has fresh data for the unit | Diagnostic |
-
-### Buttons
-
-| Entity | Action | Category |
-|---|---|---|
-| Reset filter | Clears the filter-clean reminder on the unit | Configuration |
-
----
-
-## Requirements
-
-- Home Assistant **2024.12** or newer
-- An active [IntesisHome](https://www.intesishome.com) account with at least one AC unit linked to it
-- [`pyintesishome`](https://pypi.org/project/pyintesishome/) **2.5.0** (Home Assistant installs it automatically)
-
----
-
-<!-- ha-marketplace:exclude-start -->
-## Installation
-
-> **Note:** this integration uses the `intesishome` domain, the same as the IntesisHome integration built into Home Assistant, so it replaces the built-in one. Home Assistant asks you to confirm this when you install it.
-
-### Home Assistant Marketplace (recommended)
-
-On Home Assistant 2026.11 or newer, the Marketplace is built in (it replaces HACS).
-
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration)
-
-1. Click the badge above, or open **Settings → Marketplace** and add `https://github.com/Fahed-Alhammadi/IntesisHome` as a custom repository with the type **Integration**.
-2. Click **Install** and confirm that it replaces the built-in integration.
-3. Restart Home Assistant if it asks you to.
-
-### HACS (Home Assistant 2026.10 or older)
-
-1. Open **HACS** in Home Assistant.
-2. Open the three-dot menu → **Custom repositories**.
-3. Add `https://github.com/Fahed-Alhammadi/IntesisHome` with the type **Integration**.
-4. Search for **IntesisHome** and click **Download**.
-5. Restart Home Assistant.
-
-### Manual
-
-1. Download the latest release from the [Releases](https://github.com/Fahed-Alhammadi/IntesisHome/releases) page.
-2. Copy the `custom_components/intesishome/` folder into your Home Assistant `config/custom_components/` folder.
-3. Restart Home Assistant.
-
----
-<!-- ha-marketplace:exclude-end -->
-
-## Setup
-
-1. Go to **Settings → Devices & Services → Add Integration**.
-2. Search for **IntesisHome**.
-3. Enter your IntesisHome **username** and **password**.
-
-Each AC unit linked to the account appears as its own device.
-
-If your password changes, Home Assistant shows a re-authentication prompt once the cloud rejects the old one (checked every minute).
-
----
+[**See the full list of features**](docs/features.md), with every entity, its category and the known limitations.
 
 ## How it works
 
-- **Updates**: the integration fetches device state from the cloud about every **minute**. Entities update as soon as new data arrives, and Home Assistant never polls them itself.
-- **Commands**: changes made in Home Assistant show up right away. Changes made with the remote control or the vendor app show up on the next update, within about a minute.
-- **Commands go through the web portal**: commands are sent through the IntesisHome web portal. This avoids the command socket, which stopped acknowledging commands in September 2026. If the portal fails a command, it is retried once after 2 seconds.
-- **Health check**: every minute the integration marks entities unavailable if the cloud has had no fresh data for about 3 minutes (and available again when it does), restarts background updates if they ever stop, and starts the re-authentication flow if the cloud has rejected your credentials.
+```mermaid
+flowchart LR
+    ac["AC unit with<br>Wi-Fi adapter"] <--> cloud["IntesisHome<br>cloud"]
+    cloud <--> int["<b>This integration</b><br>state every 60 s,<br>commands via the portal"]
+    int --> ha(["Climate, sensors<br>and a button"])
+```
 
----
+The integration never talks to the AC on your network. It asks the IntesisHome cloud for the state of every unit once a minute
+with [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome), and sends your commands through the IntesisHome web portal,
+one at a time, trying a failed one once more after 2 seconds.
+
+A watchdog checks every minute, without contacting the cloud, that data is still fresh, that background updates are still
+running, and that the password was not rejected. The integration contacts only the IntesisHome cloud.
+[How it works](docs/guides/how-it-works.md) has the details.
 
 ## Updating
 
-- **Marketplace or HACS**: Home Assistant shows an update when a new release is out. Install it and restart Home Assistant.
-- **Manual**: replace `config/custom_components/intesishome/` with the folder from the new release and restart.
+The Marketplace (or HACS) shows an update when a new release is out: install it and restart Home Assistant. Read the
+[changelog](CHANGELOG.md) first; a release that needs you to do something has a **Before you update** note. Your setup and
+entities are kept.
 
-Read [CHANGELOG.md](CHANGELOG.md) first: a release that needs you to do something has a **Before you update** note. Your setup and entities are kept.
+## Documentation
 
----
+| | |
+| --- | --- |
+| [Installing](docs/guides/install.md) | Requirements, Marketplace, HACS and manual install, setup, updating, removing |
+| [All features](docs/features.md) | Every entity with its unit and category, mode icons, known limitations |
+| [How it works](docs/guides/how-it-works.md) | Updates, commands, the watchdog, and which hosts it contacts |
+| [Troubleshooting](docs/guides/troubleshooting.md) | Usual problems, debug logging, what to put in an issue |
 
-## Known limitations
+## Development
 
-- **Cloud only**: no local control. If the vendor's cloud is down, the units can't be controlled from Home Assistant.
-- **Up to ~1 minute delay** before changes made outside Home Assistant appear.
-- **Minimum setpoint**: the lowest target temperature offered is **18 °C**, or the unit's own minimum if that is lower.
-- **Capabilities reported late**: if a unit starts reporting a sensor value after setup, reload the integration to create that entity.
+Python 3.12 or newer, inside Home Assistant, on top of [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome) 2.5.0. Check
+the code with `python3 -m py_compile custom_components/intesishome/*.py`, then try it in a real Home Assistant.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the checks, the main decisions and a map of the code.
 
----
-
-## Troubleshooting
-
-| Symptom | What to try |
-|---|---|
-| `invalid_auth` during setup | Check the username and password. |
-| `no_devices` during setup | Link the unit to your account in the vendor app first. |
-| Entities are unavailable | The cloud may be unreachable. The integration keeps retrying; check the **Connectivity** binary sensor and the logs. |
-| A command fails with an error | The cloud didn't accept the command. Try again; if it keeps failing, enable debug logging (below) and open an issue. |
-| `Poll of IntesisHome failed: Connection timeout` in the logs | The cloud didn't answer one update in time. The next update is tried about a minute later, so a few of these a day can be ignored. |
-| State changed with the remote isn't shown yet | Wait up to ~1 minute for the next cloud update. |
-
-### Debug logging
-
-Add this to `configuration.yaml` and restart Home Assistant:
-
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.intesishome: debug
-    pyintesishome: debug
-```
-
-Reproduce the issue, then download the logs from **Settings → System → Logs**. Remove usernames, passwords and device IDs before sharing logs in an issue.
-
----
-
-## Removal
-
-1. Go to **Settings → Devices & Services → IntesisHome**, open the menu and choose **Delete**.
-2. If you installed it from the Marketplace (or HACS), remove it there as well. If you installed it manually, delete `config/custom_components/intesishome/`.
-3. Restart Home Assistant.
-
----
-
-## Tech stack
-
-- Python 3.12+, running inside Home Assistant 2024.12 or newer
-- [`pyintesishome`](https://pypi.org/project/pyintesishome/) 2.5.0 for the IntesisHome cloud API
-- Home Assistant's config flow, entity and device registry APIs
-
----
-
-## Project structure
-
-```
-custom_components/intesishome/
-├── __init__.py            # Setup/teardown, command handling, health check
-├── entity.py              # Shared base class for sensors, binary sensors and buttons
-├── climate.py             # Climate entity (modes, fan, swing, presets, icons)
-├── sensor.py              # Temperature, Wi-Fi, error code and filter sensors
-├── binary_sensor.py       # Problem, filter and connectivity binary sensors
-├── button.py              # Reset filter button
-├── config_flow.py         # UI setup and re-authentication
-├── manifest.json          # Integration metadata (version, requirements)
-└── translations/
-    └── en.json            # English translations
-```
-
----
+Thanks to [@jnimmo](https://github.com/jnimmo) for [hass-intesishome](https://github.com/jnimmo/hass-intesishome) and
+[pyIntesisHome](https://github.com/jnimmo/pyIntesisHome), which this integration builds on. It is not affiliated with or
+endorsed by Intesis or HMS Networks.
 
 ## Security
 
-Please report security problems privately, not in a public issue. [SECURITY.md](SECURITY.md) explains how, and what is in scope.
-
----
+Found a weak spot? Please [report it privately](https://github.com/Fahed-Alhammadi/IntesisHome/security/advisories/new), not
+in an issue. [SECURITY.md](SECURITY.md) says what happens then.
 
 ## Support
 
-- **Questions and bugs**: open an [issue](https://github.com/Fahed-Alhammadi/IntesisHome/issues) with your Home Assistant version, the integration version and debug logs (see [Debug logging](#debug-logging)).
-- **What changed**: see [CHANGELOG.md](CHANGELOG.md).
-
-This is a personal project maintained in spare time, so answers are best effort.
-
----
+Questions and problems go to [GitHub Issues](https://github.com/Fahed-Alhammadi/IntesisHome/issues). [SUPPORT.md](SUPPORT.md)
+has a few things to look at first, which often solve it. This is a personal project, so answers are best effort.
 
 ## Contributing
 
-Pull requests are welcome:
-
-1. Fork the repository and create a branch.
-2. Put UI strings in `translations/en.json`, written out in full.
-3. Check syntax with `python3 -m py_compile custom_components/intesishome/*.py` (Python 3.12+).
-4. Test the change in a real Home Assistant instance. The project has no automated test suite yet.
-5. When releasing, bump the version in `manifest.json` and in the README badge together, and add an entry to [CHANGELOG.md](CHANGELOG.md).
-
----
-
-## Credits
-
-- Based on the work of [@jnimmo](https://github.com/jnimmo) in [hass-intesishome](https://github.com/jnimmo/hass-intesishome) and [pyIntesisHome](https://github.com/jnimmo/pyIntesisHome).
-- Maintained by [@Fahed-Alhammadi](https://github.com/Fahed-Alhammadi).
-
-This project is not affiliated with or endorsed by Intesis or HMS Networks.
-
----
+Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and please keep to the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
-Released under the MIT License. See [LICENSE](LICENSE) for details.
+The integration is free and open source under the [MIT License](LICENSE), and comes without warranty of any kind. It bundles no
+third-party code; Home Assistant installs [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome) separately, under its own
+license.
 
-This repository bundles no third-party code. Home Assistant installs [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome) separately, under its own license.
+---
 
 © 2026 Fahed Alhammadi. All rights reserved.

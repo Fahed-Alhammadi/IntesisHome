@@ -1,0 +1,65 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. Please leave out passwords, tokens, device IDs and IP addresses.
+        **For a security problem, do not go on here:** [report it privately](https://github.com/Fahed-Alhammadi/IntesisHome/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Version of the integration
+      description: Settings → Devices & Services → IntesisHome, or the Marketplace (HACS) entry.
+      placeholder: "X.Y.Z"
+    validations:
+      required: true
+  - type: input
+    id: ha
+    attributes:
+      label: Version of Home Assistant
+      description: Settings → About.
+      placeholder: "YYYY.M.N"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you get instead? A picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: |
+        1. Set the AC to Cool in Home Assistant
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where is it?
+      options:
+        - Climate control (mode, temperature, fan, swing, presets)
+        - Sensors, binary sensors or the filter button
+        - Setup or re-authentication
+        - Entities unavailable or not updating
+        - Installing or updating
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: around
+    attributes:
+      label: What is around it?
+      description: The AC model and Wi-Fi adapter, how Home Assistant is installed (OS, container, core), anything else that matters.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: The lines around the problem, with debug logging on (see the troubleshooting guide). Settings → System → Logs.
+      render: text
