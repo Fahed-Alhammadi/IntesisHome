@@ -8,7 +8,7 @@
 
 ## Before you send it
 
-- [ ] `python3 -m py_compile custom_components/intesishome/*.py` passes
+- [ ] The tests pass, and a fix or a new feature has one (see [CONTRIBUTING](https://github.com/Fahed-Alhammadi/IntesisHome/blob/main/CONTRIBUTING.md#check-your-change))
 - [ ] Tried in a real Home Assistant instance, or it is only a text
 - [ ] UI strings are in `translations/en.json`, written out in full
 - [ ] `CHANGELOG.md` has a line under "Unreleased", if users notice the change

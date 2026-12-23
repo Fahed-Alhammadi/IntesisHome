@@ -7,6 +7,8 @@ All notable changes to the IntesisHome integration. Newest first.
 - Docs: added this changelog, brought the README and `SECURITY.md` in line with the project's standard layout.
 - Docs: new README with a header picture and a short quick start. The details moved to guides in `docs/` (installing, all features, how it works, troubleshooting).
 - Added `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue forms and a pull request template.
+- Docs: the README has an example automation, and says which services it does not work with.
+- Added tests with a fake cloud. GitHub runs them for every change and once a week, on Home Assistant 2024.12 and on the newest release.
 
 ## 2.0.7 (2026-12-15)
 
