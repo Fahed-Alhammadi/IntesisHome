@@ -24,7 +24,7 @@ sequenceDiagram
 ## Updates
 
 - [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome) asks the cloud for the state of every unit every **60 seconds**,
-  the lowest interval the library allows. The cloud publishes no rate limit.
+  the lowest interval the library allows. The cloud publishes no rate limit. It gets 30 seconds to answer.
 - When new data arrives, the integration writes it to the entities. Home Assistant never polls the entities itself.
 - Changes made with the remote control or the IntesisHome app therefore show up within about a minute.
 

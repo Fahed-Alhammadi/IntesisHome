@@ -26,6 +26,12 @@ PARALLEL_UPDATES = 0
 _NO_PROPERTY_REQUIRED = None
 
 
+def _flag(controller: IntesisBase, device_id: str, prop: str) -> bool | None:
+    """Return a datapoint as on or off, or None (unknown) when it has no value."""
+    value = controller.get_device_property(device_id, prop)
+    return None if value is None else bool(value)
+
+
 @dataclass(frozen=True, kw_only=True)
 class IntesisBinarySensorEntityDescription(BinarySensorEntityDescription):
     """Describes an IntesisHome binary sensor."""
@@ -43,8 +49,8 @@ BINARY_SENSOR_TYPES: tuple[IntesisBinarySensorEntityDescription, ...] = (
         device_class=BinarySensorDeviceClass.PROBLEM,
         entity_category=EntityCategory.DIAGNOSTIC,
         required_property="alarm_status",
-        value_fn=lambda controller, device_id: bool(
-            controller.get_device_property(device_id, "alarm_status")
+        value_fn=lambda controller, device_id: _flag(
+            controller, device_id, "alarm_status"
         ),
     ),
     IntesisBinarySensorEntityDescription(
@@ -54,8 +60,8 @@ BINARY_SENSOR_TYPES: tuple[IntesisBinarySensorEntityDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:air-filter",
         required_property="filter_clean",
-        value_fn=lambda controller, device_id: bool(
-            controller.get_device_property(device_id, "filter_clean")
+        value_fn=lambda controller, device_id: _flag(
+            controller, device_id, "filter_clean"
         ),
     ),
     IntesisBinarySensorEntityDescription(
@@ -74,9 +80,8 @@ BINARY_SENSOR_TYPES: tuple[IntesisBinarySensorEntityDescription, ...] = (
 def _has_device_property(controller: IntesisBase, device_id: str, prop: str) -> bool:
     """Return True when the device advertises the given raw property.
 
-    Needed instead of checking value_fn() for None: bool(None) is a valid
-    "False" reading, so that check alone can't tell "unsupported" apart from
-    "supported and currently false".
+    Needed instead of checking value_fn() for None: that is also the reading
+    of a unit that supports the property but has no value for it right now.
     """
     return prop in (controller.get_device(device_id) or {})
 

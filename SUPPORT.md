@@ -11,7 +11,7 @@ IntesisHome for Home Assistant is made by one person. A question with the right 
 | "Failed to connect." during setup, or all entities are unavailable | The IntesisHome cloud cannot be reached right now (entities go unavailable after about 3 minutes without fresh data). Try the setup again later; once set up, the integration keeps trying by itself. For entities, look at the **Connectivity** sensor and the log. |
 | A change made with the remote does not show yet | Wait up to a minute: the cloud is asked for new data every 60 seconds. |
 | A command ends in an error | The cloud did not accept it, also after a second try. Try again later; if it keeps failing, turn on debug logging and open an issue. |
-| `Poll of IntesisHome failed: Connection timeout` in the log | The cloud did not answer one update in time. The next one follows a minute later, so a few a day can be ignored. |
+| `Poll of IntesisHome failed: No answer within 30 seconds` in the log | The cloud did not answer one update in time. The next one follows a minute later, so a few a day can be ignored. |
 | Home Assistant asks for the password again | The cloud rejected the saved password. Enter the current one; the setup and entities stay. |
 | A sensor you expected is missing | The unit did not report that value at setup. Reload the integration once the unit reports it. |
 

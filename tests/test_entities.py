@@ -11,6 +11,7 @@ from .fake_cloud import (
     ERROR_CODE,
     FILTER_CLEAN,
     FILTER_DUE,
+    NO_VALUE,
     OUTDOOR_TEMPERATURE,
     RSSI,
 )
@@ -37,6 +38,18 @@ async def test_error_code_is_off_by_default(hass, setup) -> None:
     assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
 
 
+async def test_error_code(hass, cloud, setup, entity_registry) -> None:
+    """The code is a whole number, as in the manual of the unit."""
+    entity_id = "sensor.living_room_error_code"
+    cloud.state[ERROR_CODE] = 36
+    entity_registry.async_update_entity(entity_id, disabled_by=None)
+
+    assert await hass.config_entries.async_reload(setup.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(entity_id).state == "36"
+
+
 async def test_below_zero_outside(hass, cloud, setup, pass_time) -> None:
     """The cloud sends negative temperatures as large numbers."""
     cloud.state[OUTDOOR_TEMPERATURE] = 65536 - 55
@@ -56,6 +69,17 @@ async def test_alarm_and_filter(hass, cloud, setup, pass_time) -> None:
 
     assert hass.states.get("binary_sensor.living_room_problem").state == "on"
     assert hass.states.get("binary_sensor.living_room_filter").state == "on"
+
+
+async def test_no_value_is_not_ok(hass, cloud, setup, pass_time) -> None:
+    """Without a value nobody knows whether there is a problem."""
+    cloud.state[ALARM] = NO_VALUE
+    cloud.state[FILTER_CLEAN] = NO_VALUE
+
+    await pass_time()
+
+    assert hass.states.get("binary_sensor.living_room_problem").state == "unknown"
+    assert hass.states.get("binary_sensor.living_room_filter").state == "unknown"
 
 
 async def test_only_what_the_unit_reports(hass, cloud, entry) -> None:

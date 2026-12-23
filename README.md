@@ -48,7 +48,7 @@ unit a climate entity and the sensors it reports, and keeps working through clou
   down, and a rejected password brings up a prompt instead of a broken setup.
 - **Up to date within a minute.** Changes made with the remote or the IntesisHome app show in Home Assistant within about a
   minute. Changes made in Home Assistant show at once.
-- **Only what your unit can do.** Modes, fan speeds, swing positions and presets come from the unit itself.
+- **Only what your unit can do.** Modes, fan speeds and swing positions come from the unit itself.
 - **No YAML.** Setup and password changes happen in the UI.
 
 ## Quick start
