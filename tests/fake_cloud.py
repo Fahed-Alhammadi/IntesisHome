@@ -6,6 +6,7 @@ sends commands through the web portal.
 """
 from __future__ import annotations
 
+import asyncio
 from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
@@ -36,6 +37,8 @@ FAN_SPEEDS = 67
 FILTER_CLEAN = 183
 FILTER_DUE = 184
 RSSI = 60002
+
+NO_VALUE = 32768
 
 MODE_HEAT = 1
 MODE_FAN = 3
@@ -89,11 +92,15 @@ class _Response:
 class _Request:
     """What aiohttp's get() and post() return: used with "async with"."""
 
-    def __init__(self, answer) -> None:
+    def __init__(self, answer, delay: asyncio.Event | None = None) -> None:
         self._answer = answer
+        self._delay = delay
 
     async def __aenter__(self) -> _Response:
-        return self._answer()
+        answer = self._answer()
+        if self._delay is not None:
+            await self._delay.wait()
+        return answer
 
     async def __aexit__(self, *_exc) -> None:
         return None
@@ -109,6 +116,13 @@ class FakeCloud:
         # What goes wrong with a state request: an exception to raise, or
         # "html" for an error page instead of JSON.
         self.trouble: Exception | str | None = None
+        # Set to an event to hold back answers about the state until it is set.
+        # The answer itself is made when the request comes in.
+        self.delay: asyncio.Event | None = None
+        # Set to an event to hold back the portal's answers to commands.
+        self.command_delay: asyncio.Event | None = None
+        # UIDs of commands the portal always refuses.
+        self.refuse_uids: set[int] = set()
         # The number of commands the portal refuses before it works again.
         self.refuse_commands = 0
         self.polls = 0
@@ -164,6 +178,8 @@ class FakeCloud:
         query = parse_qs(urlsplit(url).query)
         assert query["id"] == [DEVICE_ID]
         uid, value = int(query["uid"][0]), int(query["value"][0])
+        if uid in self.refuse_uids:
+            raise aiohttp.ServerDisconnectedError
         self.commands.append((uid, value))
         self.state[uid] = value
         return _Response(text="OK")
@@ -177,7 +193,7 @@ class _ApiSession:
 
     def post(self, url, data, **_kwargs) -> _Request:
         assert urlsplit(url).hostname == "user.intesishome.com"
-        return _Request(lambda: self._cloud.answer_state(data))
+        return _Request(lambda: self._cloud.answer_state(data), self._cloud.delay)
 
 
 class _PortalSession:
@@ -203,4 +219,6 @@ class _PortalSession:
         if urlsplit(url).path == "/login":
             return _Request(_Response)
         assert urlsplit(url).path == "/device/setVal"
-        return _Request(lambda: self._cloud.answer_command(url))
+        return _Request(
+            lambda: self._cloud.answer_command(url), self._cloud.command_delay
+        )

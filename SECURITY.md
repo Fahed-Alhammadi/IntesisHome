@@ -8,8 +8,8 @@ Only the latest release of the IntesisHome integration receives security fixes. 
 
 | Version        | Supported          |
 | -------------- | ------------------ |
-| 2.0.7 (latest) | :white_check_mark: |
-| < 2.0.7        | :x:                |
+| 2.0.8 (latest) | :white_check_mark: |
+| < 2.0.8        | :x:                |
 
 ## Reporting a vulnerability
 

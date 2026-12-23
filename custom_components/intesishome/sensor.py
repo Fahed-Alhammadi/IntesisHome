@@ -38,6 +38,12 @@ def _to_number(value) -> float | None:
         return None
 
 
+def _to_code(value) -> int | None:
+    """Coerce an API value into a whole number, so a code reads 36 and not 36.0."""
+    number = _to_number(value)
+    return None if number is None else int(number)
+
+
 @dataclass(frozen=True, kw_only=True)
 class IntesisSensorEntityDescription(SensorEntityDescription):
     """Describes an IntesisHome sensor."""
@@ -79,7 +85,7 @@ SENSOR_TYPES: tuple[IntesisSensorEntityDescription, ...] = (
         # Reads the raw register rather than controller.get_error(): that
         # helper's ERROR_MAP maps code 0 to a truthy "no abnormality" string,
         # which would make this sensor never read as "no error" (0/None).
-        value_fn=lambda controller, device_id: _to_number(
+        value_fn=lambda controller, device_id: _to_code(
             controller.get_device_property(device_id, "error_code")
         ),
     ),

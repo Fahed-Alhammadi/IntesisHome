@@ -1,21 +1,22 @@
 # All features
 
-Each AC unit gets one device in Home Assistant with the entities below. Apart from the climate entity, an entity is only created
-when the unit reports that value.
+Each AC unit gets one device in Home Assistant with the entities below. Climate and Connectivity are always
+there; the other entities are only created when the unit reports that value.
 
 ## Climate
 
 | Feature | Values |
 | --- | --- |
 | HVAC modes | Off, Heat, Cool, Dry, Fan only, Auto *(what the unit supports)* |
-| Fan modes | Quiet, Low, Medium, High, Auto *(what the unit supports)* |
+| Fan modes | Auto, Quiet, Low, Medium, High, Max, or Speed 1 to 6 *(what the unit supports)* |
 | Swing | Vertical and horizontal vane positions *(where supported)* |
 | Presets | Eco, Comfort, Boost (Powerful) *(where supported)* |
 | Target temperature | From the unit's minimum (at most 18 °C) to its maximum |
 | Extra attributes | `rssi` (Wi-Fi signal), `run_hours` |
 
-Modes, fan speeds, swing positions and presets are read from the unit and checked again on every update, so Home Assistant
-never offers an option your AC cannot do.
+Modes, fan speeds and swing positions are read from the unit and checked again on every update, so Home Assistant never offers
+one your AC cannot do. The three presets are offered together when the unit reports a preset; the cloud does not say which of
+them it supports.
 
 The icon follows the mode:
 

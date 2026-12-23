@@ -5,7 +5,7 @@ import asyncio
 
 import pytest
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .fake_cloud import (
     FAN,
@@ -89,6 +89,19 @@ async def test_modes_reported_late(hass, cloud, entry, pass_time) -> None:
     assert "cool" in hass.states.get(CLIMATE).attributes["hvac_modes"]
 
 
+async def test_preset_reported_late(hass, cloud, entry, pass_time) -> None:
+    """The same goes for presets."""
+    preset = cloud.state.pop(PRESET)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "preset_mode" not in hass.states.get(CLIMATE).attributes
+
+    cloud.state[PRESET] = preset
+    await pass_time(2)
+
+    assert hass.states.get(CLIMATE).attributes["preset_mode"] == "comfort"
+
+
 async def test_turn_off_shows_at_once(hass, cloud, setup, call) -> None:
     """The card does not stay on "cool" until the next poll."""
     polls = cloud.polls
@@ -149,11 +162,57 @@ async def test_temperature_with_mode(hass, cloud, setup, call) -> None:
 
     await call("set_temperature", temperature=23, hvac_mode="cool")
 
-    assert cloud.commands[:2] == [(POWER, 1), (MODE, MODE_COOL)]
-    assert cloud.commands[-1] == (SETPOINT, 230)
+    assert cloud.commands == [(POWER, 1), (MODE, MODE_COOL), (SETPOINT, 230)]
     state = hass.states.get(CLIMATE)
     assert state.state == "cool"
     assert state.attributes["temperature"] == 23
+
+
+async def test_temperature_with_mode_off(hass, cloud, setup, call) -> None:
+    """The unit goes off and remembers the temperature."""
+    await call("set_temperature", temperature=23, hvac_mode="off")
+
+    assert cloud.commands == [(POWER, 0), (SETPOINT, 230)]
+    assert hass.states.get(CLIMATE).state == "off"
+
+
+async def test_unsupported_mode_sends_nothing(hass, cloud, setup, call) -> None:
+    """Home Assistant does not check the mode that comes with a temperature."""
+    await call("turn_off")
+    cloud.commands.clear()
+
+    with pytest.raises(ServiceValidationError, match="heat_cool"):
+        await call("set_temperature", temperature=22, hvac_mode="heat_cool")
+
+    assert cloud.commands == []
+
+
+@pytest.mark.parametrize(
+    ("refused", "shown"), [(MODE, "cool"), (SETPOINT, "heat")]
+)
+async def test_mode_change_that_stops_halfway(
+    hass, cloud, setup, call, refused, shown
+) -> None:
+    """The card shows what the unit does now, not what it did before."""
+    await call("turn_off")
+    cloud.refuse_uids = {refused}
+
+    with pytest.raises(HomeAssistantError):
+        await call("set_hvac_mode", hvac_mode="heat")
+
+    assert hass.states.get(CLIMATE).state == shown
+
+
+async def test_mode_while_the_unit_is_missing(
+    hass, cloud, setup, call, pass_time
+) -> None:
+    """A reply without the unit must not turn it into a heat pump."""
+    cloud.state.clear()
+    await pass_time()
+
+    await call("set_hvac_mode", hvac_mode="heat")
+
+    assert cloud.commands == [(POWER, 1), (MODE, MODE_HEAT), (SETPOINT, 240)]
 
 
 async def test_no_target_temperature_in_fan_mode(hass, setup, call) -> None:
@@ -225,6 +284,44 @@ async def test_quick_commands_keep_their_order(hass, cloud, setup, call) -> None
 
     assert cloud.commands == [(SETPOINT, 250), (SETPOINT, 260)]
     assert hass.states.get(CLIMATE).attributes["temperature"] == 26
+
+
+@pytest.mark.parametrize("with_mode", [{}, {"temperature": 22}])
+async def test_temperature_during_a_mode_change(
+    hass, cloud, setup, call, with_mode
+) -> None:
+    """The temperature chosen last wins, not the one the mode change sends."""
+    action = "set_temperature" if with_mode else "set_hvac_mode"
+    cloud.command_delay = asyncio.Event()
+    mode_change = hass.async_create_task(call(action, hvac_mode="heat", **with_mode))
+    while not cloud.commands:
+        await asyncio.sleep(0)
+    cloud.command_delay.set()
+    while len(cloud.commands) < 2:  # the mode is with the portal now
+        cloud.command_delay = asyncio.Event()
+        await asyncio.sleep(0)
+
+    temperature = hass.async_create_task(call("set_temperature", temperature=25))
+    for _ in range(10):
+        await asyncio.sleep(0)
+    cloud.command_delay.set()
+    cloud.command_delay = None
+    await asyncio.gather(mode_change, temperature)
+
+    assert cloud.commands[:2] == [(POWER, 1), (MODE, MODE_HEAT)]
+    assert cloud.commands[-1] == (SETPOINT, 250)
+    assert hass.states.get(CLIMATE).attributes["temperature"] == 25
+
+
+async def test_mode_before_the_unit_lists_its_modes(hass, cloud, entry, call) -> None:
+    """An automation right after a restart must not fail over a late list."""
+    del cloud.state[MODES]
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await call("set_temperature", temperature=23, hvac_mode="cool")
+
+    assert cloud.commands == [(POWER, 1), (MODE, MODE_COOL), (SETPOINT, 230)]
 
 
 async def test_mode_change_from_the_remote(hass, cloud, setup, pass_time) -> None:

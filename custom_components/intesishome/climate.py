@@ -19,7 +19,7 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -50,7 +50,6 @@ MAP_IH_TO_HVAC_MODE = {
     "dry":  HVACMode.DRY,
     "fan":  HVACMode.FAN_ONLY,
     "heat": HVACMode.HEAT,
-    "off":  HVACMode.OFF,
 }
 MAP_HVAC_MODE_TO_IH = {v: k for k, v in MAP_IH_TO_HVAC_MODE.items()}
 
@@ -149,7 +148,6 @@ class IntesisAC(ClimateEntity):
         """Initialise the climate entity."""
         self._controller = controller
         self._device_id = ih_device_id
-        self._ih_device = ih_device
         self._device_name: str | None = ih_device.get("name")
         self._device_type: str = controller.device_type
         self._available: bool | None = None
@@ -213,7 +211,7 @@ class IntesisAC(ClimateEntity):
             features |= ClimateEntityFeature.FAN_MODE
 
         # Preset
-        if self._ih_device.get("climate_working_mode"):
+        if controller.get_preset_mode(ih_device_id):
             features |= ClimateEntityFeature.PRESET_MODE
 
         self._attr_supported_features = features
@@ -235,7 +233,10 @@ class IntesisAC(ClimateEntity):
 
     async def async_added_to_hass(self) -> None:
         """Register update callback once entity is live."""
-        _LOGGER.debug("Added climate device with state: %s", repr(self._ih_device))
+        _LOGGER.debug(
+            "Added climate device with state: %s",
+            self._controller.get_device(self._device_id),
+        )
         self._controller.add_update_callback(self.async_update_callback)
 
     async def async_will_remove_from_hass(self) -> None:
@@ -244,10 +245,10 @@ class IntesisAC(ClimateEntity):
 
     async def async_update_callback(self, device_id: str | None = None) -> None:
         """Push HA state update when the controller reports a change."""
-        if self._controller and not self._controller.is_available and self._available:
+        if not self._controller.is_available and self._available:
             self._available = False
             _LOGGER.info("Connection to %s API was lost", self._device_type)
-        elif self._controller and self._controller.is_available and not self._available:
+        elif self._controller.is_available and not self._available:
             self._available = True
             _LOGGER.debug("Connection to %s API was restored", self._device_type)
 
@@ -327,49 +328,85 @@ class IntesisAC(ClimateEntity):
 
     async def async_set_temperature(self, **kwargs) -> None:
         """Set target temperature (and optionally switch mode at the same time)."""
-        if hvac_mode := kwargs.get(ATTR_HVAC_MODE):
-            await self.async_set_hvac_mode(hvac_mode)
+        temperature = kwargs.get(ATTR_TEMPERATURE)
+        hvac_mode = kwargs.get(ATTR_HVAC_MODE)
 
-        if (temperature := kwargs.get(ATTR_TEMPERATURE)) is not None:
-            _LOGGER.debug("Setting %s to %s °C", self._device_type, temperature)
-            ok = await self._send_command(
-                self._controller.set_temperature, self._device_id, temperature
-            )
-            self._expect_ack(ok, f"temperature {temperature}")
-            self._target_temp = temperature
+        try:
+            if hvac_mode == HVACMode.OFF:
+                await self._async_set_power(False)
+            elif hvac_mode:
+                await self._async_change_mode(hvac_mode, temperature)
+                return
 
-        self.async_write_ha_state()
+            if temperature is not None:
+                await self._async_send_temperature(temperature)
+        finally:
+            self.async_write_ha_state()
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Set HVAC operation mode."""
+        try:
+            if hvac_mode == HVACMode.OFF:
+                await self._async_set_power(False)
+            else:
+                await self._async_change_mode(hvac_mode)
+        finally:
+            # Also after a failure: the steps before it did reach the unit.
+            self.async_write_ha_state()
+
+    async def _async_send_temperature(self, temperature: float) -> None:
+        """Send a target temperature and update local state on acknowledgement."""
+        _LOGGER.debug("Setting %s to %s °C", self._device_type, temperature)
+        ok = await self._send_command(
+            self._controller.set_temperature, self._device_id, temperature
+        )
+        self._expect_ack(ok, f"temperature {temperature}")
+        self._target_temp = temperature
+
+    async def _async_change_mode(
+        self, hvac_mode: HVACMode, temperature: float | None = None
+    ) -> None:
+        """Turn the unit on in the given mode, at the given or the last temperature."""
+        # Home Assistant checks the mode for climate.set_hvac_mode, but not
+        # the one that comes with climate.set_temperature. A unit that has
+        # not listed its modes yet (only "off" is known) gets the benefit of
+        # the doubt.
+        if hvac_mode not in MAP_HVAC_MODE_TO_IH or (
+            len(self.hvac_modes) > 1 and hvac_mode not in self.hvac_modes
+        ):
+            raise ServiceValidationError(f"The unit has no HVAC mode {hvac_mode}")
         _LOGGER.debug("Setting %s to %s", self._device_type, hvac_mode)
 
-        if hvac_mode == HVACMode.OFF:
-            await self._async_set_power(False)
-            self.async_write_ha_state()
-            return
+        async def _send_steps() -> bool:
+            # Always power on first, even if the cached state says it's
+            # already on. The cache is only as fresh as the last poll (~60s),
+            # so an AC switched off with its remote or the Intesis app can
+            # still look "on" here; skipping the power-on then left it off
+            # while HA showed the new mode. Re-sending power on to a running
+            # unit is harmless.
+            ok = await self._controller.set_power_on(self._device_id)
+            self._expect_ack(ok, "power on")
+            self._power = True
 
-        # Always power on first, even if the cached state says it's already
-        # on. The cache is only as fresh as the last poll (~60s), so an AC
-        # switched off with its remote or the Intesis app can still look
-        # "on" here; skipping the power-on then left it off while HA showed
-        # the new mode. Re-sending power on to a running unit is harmless.
-        await self._async_set_power(True)
-
-        ok = await self._send_command(
-            self._controller.set_mode, self._device_id, MAP_HVAC_MODE_TO_IH[hvac_mode]
-        )
-        self._expect_ack(ok, f"HVAC mode {hvac_mode}")
-
-        # Re-send setpoint — mode changes can reset it on some devices
-        if self._target_temp:
-            ok = await self._send_command(
-                self._controller.set_temperature, self._device_id, self._target_temp
+            ok = await self._controller.set_mode(
+                self._device_id, MAP_HVAC_MODE_TO_IH[hvac_mode]
             )
-            self._expect_ack(ok, f"temperature {self._target_temp}")
+            self._expect_ack(ok, f"HVAC mode {hvac_mode}")
+            self._hvac_mode = hvac_mode
 
-        self._hvac_mode = hvac_mode
-        self.async_write_ha_state()
+            # Without a new setpoint, re-send the last one — mode changes can
+            # reset it on some devices
+            setpoint = self._target_temp if temperature is None else temperature
+            if setpoint or temperature is not None:
+                ok = await self._controller.set_temperature(self._device_id, setpoint)
+                self._expect_ack(ok, f"temperature {setpoint}")
+                self._target_temp = setpoint
+            return True
+
+        # One turn for all steps. With a turn for each, a temperature chosen
+        # during the mode change went out before the setpoint of the last
+        # step, which then replaced it.
+        await async_send_command(self._controller, _send_steps)
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set fan speed."""

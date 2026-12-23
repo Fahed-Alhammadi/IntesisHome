@@ -24,11 +24,11 @@ PLATFORMS = [Platform.CLIMATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform
 # soon after the controller's cached state goes stale.
 HEALTH_CHECK_INTERVAL = timedelta(minutes=1)
 
-# Bounds a single connect() attempt. pyintesishome's own HTTP/socket calls
-# have no timeout of their own (aiohttp's ~5 min default applies at best), so
-# without this a stalled cloud endpoint can make every retry — at setup and
-# at each health check — ride out a long stall instead of failing fast.
-CONNECT_TIMEOUT = 30
+# Seconds the cloud gets to answer one request for the state: at setup, in the
+# login form and for each poll. pyintesishome sets no limit of its own, so
+# aiohttp's 5 minutes would apply. That is longer than cached state stays
+# valid (3 minutes), so one stalled poll made every entity unavailable.
+POLL_TIMEOUT = 30
 
 # Seconds between cloud state polls: how long a change made with the remote
 # or the IntesisHome app can take to reach Home Assistant. pyintesishome
@@ -39,6 +39,10 @@ POLL_INTERVAL = 60
 # Pause before resending a SET the web portal failed (see
 # _IntesisHome._portal_set_value_with_retry).
 PORTAL_RETRY_DELAY = 2
+
+# Seconds for which an accepted command outranks what a poll reports. The
+# state endpoint can still return the old value right after the portal's OK.
+COMMAND_SETTLE_TIME = 5
 
 # State UIDs that pyintesishome's named setters write (power, mode, fan,
 # vanes, setpoint, preset). Raw writes outside this set (e.g. the filter
@@ -58,6 +62,17 @@ async def async_send_command(
         return await send()
 
 
+def _failure_reason(exc: BaseException) -> str:
+    """Return the first text in a chain of exceptions.
+
+    pyintesishome raises its connection errors without a text of their own;
+    the reason is in the exception they were raised from.
+    """
+    while not str(exc) and exc.__cause__ is not None:
+        exc = exc.__cause__
+    return str(exc) or type(exc).__name__
+
+
 class _IntesisHome(IntesisHome):
     """IntesisHome that sends commands via the web portal, skipping the socket.
 
@@ -73,6 +88,13 @@ class _IntesisHome(IntesisHome):
     integration is built for); airconwithme/anywAiR have no web portal.
     """
 
+    def __init__(self, *args, **kwargs) -> None:
+        """Initialise the controller."""
+        super().__init__(*args, **kwargs)
+        # Accepted commands a poll may not know about yet:
+        # (device ID, UID) -> (value, loop time of the portal's OK).
+        self._recent_commands: dict[tuple[str, int], tuple[int, float]] = {}
+
     async def _poll_status(self, sendcallback=False):
         """Poll the cloud, reporting any unexpected failure as IHConnectionError.
 
@@ -85,15 +107,58 @@ class _IntesisHome(IntesisHome):
         polling for good and every entity went stale until Home Assistant
         restarted. At setup they also bypassed ConfigEntryNotReady, so Home
         Assistant marked the entry failed and never retried it.
+
+        Every failure gets a text, because the library logs it as the reason.
         """
+        settled = self._event_loop.time() - COMMAND_SETTLE_TIME
+        self._recent_commands = {
+            key: command
+            for key, command in self._recent_commands.items()
+            if command[1] > settled
+        }
         try:
-            return await super()._poll_status(sendcallback)
-        except (IHAuthenticationError, IHConnectionError):
+            async with asyncio.timeout(POLL_TIMEOUT):
+                return await super()._poll_status(sendcallback)
+        except IHAuthenticationError:
             raise
-        except (TimeoutError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        except IHConnectionError as exc:
+            raise IHConnectionError(_failure_reason(exc)) from exc
+        except TimeoutError as exc:
             raise IHConnectionError(
-                f"Unexpected reply from {self._device_type} API: {exc!r}"
+                f"No answer within {POLL_TIMEOUT} seconds"
             ) from exc
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            # Not the repr: that of a UnicodeDecodeError holds the whole reply.
+            raise IHConnectionError(
+                f"Unexpected reply ({type(exc).__name__}: {exc})"
+            ) from exc
+
+    def _apply_config(self, config) -> None:
+        """Register the units, keeping what is already known about them.
+
+        pyintesishome starts every unit from scratch on each poll and fills in
+        the reported values after that. When a unit was missing from a reply
+        (its Wi-Fi dropped), nothing was left of it while its entities were
+        still available: a mode command then went out as one for a heat pump,
+        because the "mode" value that tells the two apart was gone.
+        """
+        known = dict(self._devices)
+        super()._apply_config(config)
+        for device_id, state in known.items():
+            if self._devices[device_id] is not state:
+                self._devices[device_id] = {**state, **self._devices[device_id]}
+
+    def _apply_statuses(self, status_response) -> list:
+        """Apply the reported values, then the commands they do not include yet.
+
+        A poll that was on its way while a command was accepted brings the
+        value from before it, and showed the command as undone until the next
+        poll. Later polls overwrite the value as usual.
+        """
+        updated_devices = super()._apply_statuses(status_response)
+        for (device_id, uid), (value, _) in self._recent_commands.items():
+            self._update_device_state(device_id, uid, value)
+        return updated_devices
 
     async def stop(self):
         """Stop the controller, even if its poll task has already crashed.
@@ -126,6 +191,10 @@ class _IntesisHome(IntesisHome):
         ok = await self._portal_set_value_with_retry(device_id, uid, value)
         if ok and int(uid) in _STATE_UIDS and str(device_id) in self._devices:
             self._update_device_state(device_id, int(uid), int(value))
+            self._recent_commands[(str(device_id), int(uid))] = (
+                int(value),
+                self._event_loop.time(),
+            )
         return ok
 
     async def _portal_set_value_with_retry(self, device_id, uid, value) -> bool:
@@ -143,12 +212,25 @@ class _IntesisHome(IntesisHome):
         _set_value) also avoids its "no command socket … needs outbound
         access to <ip>:5210" warning, which is misleading here: the socket
         is skipped on purpose, and opening that port would not help.
+
+        A command that is still under way when the entry is unloaded gives
+        up: another try would log in again and open a session that nothing
+        closes any more.
         """
-        if await self._portal_set_value(device_id, uid, value):
-            return True
-        await asyncio.sleep(PORTAL_RETRY_DELAY)
-        if await self._portal_set_value(device_id, uid, value):
-            return True
+        try:
+            for is_retry in (False, True):
+                if is_retry:
+                    await asyncio.sleep(PORTAL_RETRY_DELAY)
+                if self._stopping:
+                    return False
+                if await self._portal_set_value(device_id, uid, value):
+                    return True
+        finally:
+            # stop() may have run during the try itself, which then logged in
+            # once more.
+            if self._stopping and self._portal_session is not None:
+                await self._portal_session.close()
+                self._portal_session = None
         _LOGGER.warning(
             "IntesisHome web portal (%s) did not accept SET uid=%s value=%s "
             "after a retry; usually a temporary portal outage",
@@ -176,24 +258,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: IntesisConfigEntry) -> b
     # update after each accepted SET can't be overwritten by an older one.
     controller.command_lock = asyncio.Lock()
 
+    # Not logged here: pyintesishome logs these failures, and Home Assistant
+    # shows the text on the integration page.
     try:
-        async with asyncio.timeout(CONNECT_TIMEOUT):
-            await controller.connect()
-    except TimeoutError as exc:
-        await controller.stop()
-        _LOGGER.error("Timed out connecting to %s", device_type)
-        raise ConfigEntryNotReady(f"Timed out connecting to {device_type}") from exc
+        await controller.connect()
     except IHAuthenticationError as exc:
-        _LOGGER.error("Invalid credentials for %s", device_type)
-        raise ConfigEntryAuthFailed from exc
+        raise ConfigEntryAuthFailed(
+            f"{device_type} rejected the username or password"
+        ) from exc
     except IHConnectionError as exc:
-        _LOGGER.error("Error connecting to %s: %s", device_type, exc)
-        raise ConfigEntryNotReady from exc
+        raise ConfigEntryNotReady(
+            f"Error connecting to {device_type}: {_failure_reason(exc)}"
+        ) from exc
 
     if not controller.get_devices():
         await controller.stop()
-        _LOGGER.error("No devices returned from %s API", device_type)
-        raise ConfigEntryNotReady("No devices returned from API")
+        raise ConfigEntryNotReady("No units are linked to this account")
+    if not controller.is_available:
+        # The units are listed, but none reports a value (all offline). Going
+        # on would leave out every sensor, as those are created only for
+        # values a unit reports at setup.
+        await controller.stop()
+        raise ConfigEntryNotReady("No unit is reporting to the cloud yet")
 
     entry.runtime_data = controller
 
@@ -225,7 +311,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: IntesisConfigEntry) -> b
                 )
                 entry.async_start_reauth(hass)
         else:
-            reauth_started = False
             task = controller._poll_task  # noqa: SLF001
             if task is not None and task.done():
                 exc = None if task.cancelled() else task.exception()

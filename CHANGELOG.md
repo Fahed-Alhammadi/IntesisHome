@@ -4,6 +4,25 @@ All notable changes to the IntesisHome integration. Newest first.
 
 ## Unreleased
 
+## 2.0.8 (2026-12-24)
+
+**The AC no longer goes unavailable for minutes because of one request the cloud does not answer.**
+
+**Before you update:** the Error code sensor (off by default) now shows `36` instead of `36.0`. Change automations that compare its text.
+
+- A request for the state is given up after 30 seconds instead of 5 minutes. The same goes for the login form.
+- When no unit is online while Home Assistant starts, setup is tried again until one reports. Before, all sensors were missing until a reload.
+- The climate card shows what the unit does when a mode change fails halfway, instead of the state from before.
+- Setting a temperature together with a mode the unit does not have is refused. Before, it turned the unit on first.
+- Setting a temperature together with a mode sends only the new temperature, not the old one first.
+- A temperature chosen while a mode change is still being sent is no longer replaced by the old one.
+- A mode chosen just after the unit dropped off the cloud is sent correctly.
+- A command no longer looks undone when an update was already on its way.
+- Presets appear without a reload when the unit reports them late.
+- The Problem and Filter sensors show "unknown" when the unit sends no value, instead of "OK".
+- Connection errors in the log and on the integration page say what went wrong.
+- A command that is still being retried stops when the integration is reloaded.
+
 - Docs: added this changelog, brought the README and `SECURITY.md` in line with the project's standard layout.
 - Docs: new README with a header picture and a short quick start. The details moved to guides in `docs/` (installing, all features, how it works, troubleshooting).
 - Added `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`, issue forms and a pull request template.
