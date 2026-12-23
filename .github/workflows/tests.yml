@@ -1,0 +1,58 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays: a new Home Assistant can break the integration when nothing changed here.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Home Assistant ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest version the README and hacs.json promise. The official
+          # test package does not go back that far; this older one brings 2024.12.0.
+          - name: "2024.12"
+            python: "3.12"
+            test-package: pytest-homeassistant-custom-component==0.13.190
+          - name: newest
+            python: "3.14"
+            # "bluetooth" pins a library that every test loads to the version that fits.
+            test-package: pytest-homeassistant[bluetooth]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          activate-environment: true
+          enable-cache: false
+      - name: Install Home Assistant and the test package
+        env:
+          TEST_PACKAGE: ${{ matrix.test-package }}
+        run: uv pip install "$TEST_PACKAGE"
+      # The version comes from manifest.json, so that it is written in one place only.
+      - name: Install pyintesishome
+        run: |
+          python -c "import json; print(*json.load(open('custom_components/intesishome/manifest.json'))['requirements'], sep='\n')" > "$RUNNER_TEMP/requirements.txt"
+          uv pip install -r "$RUNNER_TEMP/requirements.txt"
+      - name: Show the versions
+        run: uv pip list | grep -i -E '^(homeassistant|pyintesishome|pytest-homeassistant)'
+      - name: Run the tests
+        run: python -m pytest

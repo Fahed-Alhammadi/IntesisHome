@@ -31,17 +31,30 @@ Then:
 
 ## Check your change
 
-The project has no automated tests yet, so these are the checks:
+The tests run the integration and the real `pyintesishome` inside Home Assistant, on top of a fake cloud
+(`tests/fake_cloud.py`). They need no account and never contact the real cloud. With [uv](https://docs.astral.sh/uv/), on Linux
+or macOS:
 
 ```bash
-python3 -m py_compile custom_components/intesishome/*.py
+uv venv --python 3.14
 ```
 
 ```bash
-python3 -c "import json; [json.load(open(f)) for f in ['custom_components/intesishome/manifest.json', 'custom_components/intesishome/translations/en.json', 'hacs.json']]"
+uv pip install "pytest-homeassistant[bluetooth]" pyintesishome==2.5.0
 ```
 
-Then try the change in Home Assistant: set it up, send a few commands, and look at the log.
+```bash
+uv run --no-project python -m pytest
+```
+
+[pytest-homeassistant](https://pypi.org/project/pytest-homeassistant/) brings the Home Assistant release with the same version
+number.
+
+GitHub runs the same tests for every pull request, for every push to `main` and once a week, on Home Assistant 2024.12 and on
+the newest release (`.github/workflows/tests.yml`). A fix or a new feature comes with a test for it.
+
+The fake cloud only knows what the real one was seen doing. So also try the change in Home Assistant: set it up, send a few
+commands, and look at the log.
 
 ## What a good pull request looks like
 
@@ -82,6 +95,10 @@ custom_components/intesishome/
 └── translations/
     └── en.json            # All UI strings
 hacs.json                  # Marketplace and HACS metadata
+tests/
+├── fake_cloud.py          # The IntesisHome cloud and its web portal, faked
+├── conftest.py            # Sets the integration up on the fake cloud, and lets time pass
+└── test_*.py              # Setup and outages, climate, other entities, UI setup
 ```
 
 ## Releasing

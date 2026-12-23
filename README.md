@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/Fahed-Alhammadi/IntesisHome/releases/latest"><img src="https://img.shields.io/github/v/release/Fahed-Alhammadi/IntesisHome?label=release&color=41bdf5" alt="Latest release"></a>
+  <a href="https://github.com/Fahed-Alhammadi/IntesisHome/actions/workflows/tests.yml"><img src="https://github.com/Fahed-Alhammadi/IntesisHome/actions/workflows/tests.yml/badge.svg?branch=main" alt="Result of the tests on the main branch"></a>
   <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration"><img src="https://img.shields.io/badge/Marketplace-custom-41bdf5" alt="Install from the Home Assistant Marketplace"></a>
   <a href="https://www.home-assistant.io"><img src="https://img.shields.io/badge/Home%20Assistant-2024.12%2B-41bdf5?logo=homeassistant&logoColor=white" alt="Home Assistant 2024.12 or newer"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0e2236" alt="MIT License"></a>
@@ -32,6 +33,7 @@ unit a climate entity and the sensors it reports, and keeps working through clou
 - [Why this integration](#why-this-integration)
 - [Quick start](#quick-start)
 - [Features](#features)
+- [Example automation](#example-automation)
 - [How it works](#how-it-works)
 - [Updating](#updating)
 - [Documentation](#documentation)
@@ -52,6 +54,9 @@ unit a climate entity and the sensors it reports, and keeps working through clou
 ## Quick start
 
 You need Home Assistant 2024.12 or newer and an IntesisHome account with your AC unit linked to it.
+
+It works with air conditioners on the IntesisHome cloud only: not with airconwithme, anywAiR or Aquarea heat pumps, and not
+without the cloud.
 
 <!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fahed-Alhammadi&repository=IntesisHome&category=integration)
@@ -97,6 +102,28 @@ The [installation guide](docs/guides/install.md) also covers HACS, a manual inst
 
 [**See the full list of features**](docs/features.md), with every entity, its category and the known limitations.
 
+## Example automation
+
+Cool the living room when it gets hot outside. In a new automation, choose **Edit in YAML** from the menu and paste this:
+
+```yaml
+alias: Cool the living room when it is hot outside
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.living_room_outdoor_temperature
+    above: 35
+actions:
+  - action: climate.set_temperature
+    target:
+      entity_id: climate.living_room
+    data:
+      hvac_mode: cool
+      temperature: 24
+```
+
+Replace `living_room` with the name of your unit. The outdoor temperature sensor is there only if your unit reports it; any
+other temperature sensor in Home Assistant works too.
+
 ## How it works
 
 ```mermaid
@@ -131,9 +158,10 @@ entities are kept.
 
 ## Development
 
-Python 3.12 or newer, inside Home Assistant, on top of [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome) 2.5.0. Check
-the code with `python3 -m py_compile custom_components/intesishome/*.py`, then try it in a real Home Assistant.
-[CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the checks, the main decisions and a map of the code.
+Python 3.12 or newer, inside Home Assistant, on top of [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome) 2.5.0. Run
+the tests with `python -m pytest`: they use the real library and a fake cloud, so they need no account and no AC. GitHub runs
+them for every change and once a week, on Home Assistant 2024.12 and on the newest release.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the main decisions and a map of the code.
 
 Thanks to [@jnimmo](https://github.com/jnimmo) for [hass-intesishome](https://github.com/jnimmo/hass-intesishome) and
 [pyIntesisHome](https://github.com/jnimmo/pyIntesisHome), which this integration builds on. It is not affiliated with or
