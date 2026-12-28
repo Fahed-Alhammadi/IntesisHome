@@ -1,9 +1,18 @@
 name: Tests
 
 on:
+  # Texts and pictures start nothing: no test reads them. Everything else does, also a new kind of file.
   push:
     branches: [main]
+    paths-ignore: &texts
+      - "**.md"
+      - "docs/**"
+      - "scripts/readme-pictures.mjs"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
   pull_request:
+    branches: [main]
+    paths-ignore: *texts
   schedule:
     # Mondays: a new Home Assistant can break the integration when nothing changed here.
     - cron: "17 5 * * 1"

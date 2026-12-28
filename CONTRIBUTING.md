@@ -50,8 +50,8 @@ uv run --no-project python -m pytest
 [pytest-homeassistant](https://pypi.org/project/pytest-homeassistant/) brings the Home Assistant release with the same version
 number.
 
-GitHub runs the same tests for every pull request, for every push to `main` and once a week, on Home Assistant 2024.12 and on
-the newest release (`.github/workflows/tests.yml`). A fix or a new feature comes with a test for it.
+GitHub runs the same tests for every pull request and every push to `main` that changes more than texts, and once a week, on
+Home Assistant 2024.12 and on the newest release (`.github/workflows/tests.yml`). A fix or a new feature comes with a test for it.
 
 The fake cloud only knows what the real one was seen doing. So also try the change in Home Assistant: set it up, send a few
 commands, and look at the log.
