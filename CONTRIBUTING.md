@@ -50,7 +50,14 @@ uv run --no-project python -m pytest
 [pytest-homeassistant](https://pypi.org/project/pytest-homeassistant/) brings the Home Assistant release with the same version
 number.
 
-GitHub runs the same tests for every pull request and every push to `main` that changes more than texts, and once a week, on
+[Ruff](https://docs.astral.sh/ruff/) looks for mistakes such as unused imports, and keeps the imports in Home Assistant's order.
+Its settings are in `ruff.toml`; `--fix` repairs most of what it finds:
+
+```bash
+uvx ruff@0.17.8 check
+```
+
+GitHub runs Ruff and the same tests for every pull request and every push to `main` that changes more than texts, and once a week, on
 Home Assistant 2024.12 and on the newest release (`.github/workflows/tests.yml`). A fix or a new feature comes with a test for it.
 
 The fake cloud only knows what the real one was seen doing. So also try the change in Home Assistant: set it up, send a few
@@ -78,7 +85,8 @@ commands, and look at the log.
   marks entities unavailable when data is too old, restarts the poller if it stopped, and starts re-authentication when the
   password is rejected.
 - **`pyintesishome` is pinned exactly** (`==2.5.0` in `manifest.json`). The integration overrides private methods of the
-  library, so a new version is reviewed before the pin moves.
+  library, so a new version is reviewed before the pin moves. Every Monday GitHub looks which version Home Assistant
+  itself uses, and opens an issue when it is not ours.
 
 ## Where things are
 
@@ -95,6 +103,7 @@ custom_components/intesishome/
 └── translations/
     └── en.json            # All UI strings
 hacs.json                  # Marketplace and HACS metadata
+ruff.toml                  # Settings of the code check
 tests/
 ├── fake_cloud.py          # The IntesisHome cloud and its web portal, faked
 ├── conftest.py            # Sets the integration up on the fake cloud, and lets time pass
