@@ -26,6 +26,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ruff:
+    name: Ruff
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      # A fixed version, so that a new Ruff rule does not turn a run red when nothing changed here.
+      - name: Check the code
+        run: uvx ruff@0.17.8 check --output-format=github
+
   tests:
     name: Home Assistant ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -65,3 +80,37 @@ jobs:
         run: uv pip list | grep -i -E '^(homeassistant|pyintesishome|pytest-homeassistant)'
       - name: Run the tests
         run: python -m pytest
+
+  library-watch:
+    # The integration overrides private methods of pyintesishome, so its pin moves only by hand, after a review.
+    # This opens an issue, once per version, when Home Assistant itself uses another version than our pin.
+    name: Watch pyintesishome in Home Assistant
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          # "dev" is the next Home Assistant, so there is time before its release.
+          CORE_MANIFEST: https://raw.githubusercontent.com/home-assistant/core/dev/homeassistant/components/intesishome/manifest.json
+        run: |
+          version='.requirements[] | select(startswith("pyintesishome==")) | ltrimstr("pyintesishome==")'
+          ours=$(jq -er "$version" custom_components/intesishome/manifest.json)
+          core=$(curl -fsSL --retry 5 --retry-all-errors "$CORE_MANIFEST" | jq -er "$version")
+          echo "Our pin: $ours. Home Assistant: $core."
+          if [ "$core" = "$ours" ]; then exit 0; fi
+          # The version comes from outside: only a plain version number goes on.
+          if ! [[ "$core" =~ ^[0-9]+(\.[0-9]+)+([a-z0-9.]*)$ ]]; then echo "::error::Not a version number"; exit 1; fi
+          title="Home Assistant uses pyintesishome $core, our pin is $ours"
+          # Closed issues count too: a version that was looked at is not reported again.
+          known=$(gh issue list --state all --limit 1000 --json title --jq '.[].title')
+          if grep -qxF "$title" <<<"$known"; then echo "Already reported."; exit 0; fi
+          gh issue create --title "$title" --body "Read what changed in the library, check every method that \`custom_components/intesishome/__init__.py\` overrides, then move the pin in \`manifest.json\`. Close this issue to keep the pin."

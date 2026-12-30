@@ -46,7 +46,7 @@ _deprecations = _DeprecationWatcher()
 logging.getLogger().addHandler(_deprecations)
 
 # Imported here, before the test package puts its own custom_components first.
-from custom_components.intesishome import (  # noqa: E402, F401
+from custom_components.intesishome import (  # noqa: F401
     binary_sensor as _binary_sensor,
     button as _button,
     climate as _climate,

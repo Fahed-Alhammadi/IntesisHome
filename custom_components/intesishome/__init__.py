@@ -311,7 +311,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IntesisConfigEntry) -> b
                 )
                 entry.async_start_reauth(hass)
         else:
-            task = controller._poll_task  # noqa: SLF001
+            task = controller._poll_task
             if task is not None and task.done():
                 exc = None if task.cancelled() else task.exception()
                 _LOGGER.warning(
@@ -319,12 +319,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: IntesisConfigEntry) -> b
                     device_type,
                     exc,
                 )
-                controller._start_poller()  # noqa: SLF001
+                controller._start_poller()
 
         available = controller.is_available
         if available != last_available:
             last_available = available
-            await controller._send_update_callback()  # noqa: SLF001
+            await controller._send_update_callback()
 
     entry.async_on_unload(
         async_track_time_interval(hass, _async_watchdog, HEALTH_CHECK_INTERVAL)

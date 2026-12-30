@@ -1,0 +1,8 @@
+# Ruff's own default rules. Home Assistant 2024.12, the oldest version supported, runs on Python 3.12.
+target-version = "py312"
+
+[lint.isort]
+# The import order of Home Assistant itself.
+combine-as-imports = true
+force-sort-within-sections = true
+known-first-party = ["custom_components", "homeassistant", "tests"]
