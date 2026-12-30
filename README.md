@@ -160,7 +160,9 @@ entities are kept.
 
 Python 3.12 or newer, inside Home Assistant, on top of [`pyintesishome`](https://github.com/jnimmo/pyIntesisHome) 2.5.0. Run
 the tests with `python -m pytest`: they use the real library and a fake cloud, so they need no account and no AC. GitHub runs
-them for every change and once a week, on Home Assistant 2024.12 and on the newest release.
+them for every code change and once a week, on Home Assistant 2024.12 and on the newest release, together with
+[Ruff](https://docs.astral.sh/ruff/), which looks for mistakes in the code. Once a week it also checks whether Home Assistant
+itself has moved to another `pyintesishome`, so that a new version of the library is reviewed in time.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the main decisions and a map of the code.
 
 Thanks to [@jnimmo](https://github.com/jnimmo) for [hass-intesishome](https://github.com/jnimmo/hass-intesishome) and
@@ -170,7 +172,8 @@ endorsed by Intesis or HMS Networks.
 ## Security
 
 Found a weak spot? Please [report it privately](https://github.com/Fahed-Alhammadi/IntesisHome/security/advisories/new), not
-in an issue. [SECURITY.md](SECURITY.md) says what happens then.
+in an issue. [SECURITY.md](SECURITY.md) says what happens then. GitHub's CodeQL scans the code for
+weak spots with every change and once a week.
 
 ## Support
 
