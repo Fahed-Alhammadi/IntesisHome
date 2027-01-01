@@ -1,18 +1,19 @@
 name: Tests
 
 on:
-  # Texts and pictures start nothing: no test reads them. Everything else does, also a new kind of file.
+  # Texts and pictures start no tests: no test reads them. Everything else does, also a new kind of file.
+  # This is the only list: the job "changes" reads it for pull requests.
   push:
     branches: [main]
-    paths-ignore: &texts
+    paths-ignore:
       - "**.md"
       - "docs/**"
       - "scripts/readme-pictures.mjs"
       - "LICENSE"
       - ".github/ISSUE_TEMPLATE/**"
+  # Every pull request, also one of only texts: main asks for "CI passed", and that must always report.
   pull_request:
     branches: [main]
-    paths-ignore: *texts
   schedule:
     # Mondays: a new Home Assistant can break the integration when nothing changed here.
     - cron: "17 5 * * 1"
@@ -26,8 +27,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.look.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          # The pull request merged into main, and main before it.
+          fetch-depth: 2
+          persist-credentials: false
+      # Only a clear "nothing but texts" skips the tests. An error in git or in the list runs them.
+      - name: Look for more than texts
+        id: look
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            mapfile -t texts < <(yq '.on.push.paths-ignore[]' .github/workflows/tests.yml)
+            if git diff --quiet HEAD^1 HEAD -- . "${texts[@]/#/:(exclude)}"; then code=false; fi
+          fi
+          echo "More than texts: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   ruff:
     name: Ruff
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -43,6 +71,8 @@ jobs:
 
   tests:
     name: Home Assistant ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -114,3 +144,20 @@ jobs:
           known=$(gh issue list --state all --limit 1000 --json title --jq '.[].title')
           if grep -qxF "$title" <<<"$known"; then echo "Already reported."; exit 0; fi
           gh issue create --title "$title" --body "Read what changed in the library, check every method that \`custom_components/intesishome/__init__.py\` overrides, then move the pin in \`manifest.json\`. Close this issue to keep the pin."
+
+  ci-passed:
+    # The one check that main asks for before a merge. A new job must be added to "needs".
+    name: CI passed
+    needs: [changes, ruff, tests, library-watch]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was not needed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) exit 1 ;; esac
+          done
