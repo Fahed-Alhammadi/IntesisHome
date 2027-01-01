@@ -60,7 +60,8 @@ uvx ruff@0.17.8 check
 GitHub runs Ruff and the same tests for every pull request and every push to `main` that changes more than texts, and once a week, on
 Home Assistant 2024.12 and on the newest release (`.github/workflows/tests.yml`). A fix or a new feature comes with a test for it.
 
-Every pull request gets the check `CI passed`. It is green when the tests passed, or when only texts changed and no test was needed.
+Every pull request gets the check `CI passed`, and can be merged only when it is green: the tests passed, or
+only texts changed and no test was needed.
 
 The fake cloud only knows what the real one was seen doing. So also try the change in Home Assistant: set it up, send a few
 commands, and look at the log.
